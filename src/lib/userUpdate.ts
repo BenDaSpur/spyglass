@@ -8,8 +8,10 @@ const REDDIT_PASSWORD = process.env.REDDIT_PASSWORD;
 const REDDIT_USERNAME = process.env.REDDIT_USERNAME;
 const SPYGLASS_SAFETY_KEY = process.env.SPYGLASS_SAFETY_KEY;
 
-// const baseUrl = NODE_ENV === 'development' ? 'http://localhost:5173' : 'https://spyglass-gamma.vercel.app';
-const baseUrl = 'http://localhost:5173';
+const baseUrl =
+	process.env.NODE_ENV === 'development'
+		? 'http://localhost:5173'
+		: process.env.PUBLIC_APP_URL || 'https://spyglass-gamma.vercel.app';
 
 const r = new snoowrap({
 	userAgent: 'my-user-agent',
