@@ -25,54 +25,58 @@
 		${!toDate.includes(new Date().toISOString().split('T')[0]) ? 'to ' + toDate : ''}
 	`);
 
-	const chartOptions = $derived({
-		chart: {
-			type: 'bar'
-		},
-		xaxis: {
-			categories: [...interactions]
-				.sort((a, b) => a.subreddit.localeCompare(b.subreddit))
-				.map((i) => i.subreddit)
-		},
-		series: [
-			{
-				name: 'Shared Commenters',
-				data: interactions.map((i) => i.sharedUserCount)
+	const chartOptions = $derived.by(() => {
+		const sortedInteractions = [...interactions].sort((a, b) => a.subreddit.localeCompare(b.subreddit));
+		return {
+			chart: {
+				type: 'bar'
+			},
+			xaxis: {
+				categories: sortedInteractions.map((i) => i.subreddit)
+			},
+			series: [
+				{
+					name: 'Shared Commenters',
+					data: sortedInteractions.map((i) => i.sharedUserCount)
+				}
+			],
+			title: {
+				text: 'Top Interactions for /r/' + subredditName + ' (via spyglass-gamma.vercel.app)',
+				align: 'center'
+			},
+			subtitle: {
+				text: subtitleText,
+				align: 'center'
 			}
-		],
-		title: {
-			text: 'Top Interactions for /r/' + subredditName + ' (via spyglass-gamma.vercel.app)',
-			align: 'center'
-		},
-		subtitle: {
-			text: subtitleText,
-			align: 'center'
-		}
+		};
 	});
 
-	const noDefaultChartOptions = $derived({
-		chart: {
-			type: 'bar'
-		},
-		xaxis: {
-			categories: [...filteredSubreddits]
-				.sort((a, b) => a.subreddit.localeCompare(b.subreddit))
-				.map((i) => i.subreddit)
-		},
-		series: [
-			{
-				name: 'Shared Commenters',
-				data: filteredSubreddits.map((i) => i.sharedUserCount)
+	const noDefaultChartOptions = $derived.by(() => {
+		const sortedInteractions = [...filteredSubreddits].sort((a, b) =>
+			a.subreddit.localeCompare(b.subreddit)
+		);
+		return {
+			chart: {
+				type: 'bar'
+			},
+			xaxis: {
+				categories: sortedInteractions.map((i) => i.subreddit)
+			},
+			series: [
+				{
+					name: 'Shared Commenters',
+					data: sortedInteractions.map((i) => i.sharedUserCount)
+				}
+			],
+			title: {
+				text: 'Top Interactions for /r/' + subredditName + ' (via spyglass-gamma.vercel.app)',
+				align: 'center'
+			},
+			subtitle: {
+				text: subtitleText + ' (excluding default subreddits)',
+				align: 'center'
 			}
-		],
-		title: {
-			text: 'Top Interactions for /r/' + subredditName + ' (via spyglass-gamma.vercel.app)',
-			align: 'center'
-		},
-		subtitle: {
-			text: subtitleText + ' (excluding default subreddits)',
-			align: 'center'
-		}
+		};
 	});
 </script>
 
