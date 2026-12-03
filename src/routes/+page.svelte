@@ -4,7 +4,13 @@
 	import { MetaTags } from 'svelte-meta-tags';
 	import BarChart from '$lib/components/BarChart.svelte';
 	import CountUp from '$lib/components/CountUp.svelte';
-	import { DATA_END_DATE, dataEndDate, toDateInputValue } from '$lib/utils';
+	import {
+		DATA_END_DATE,
+		clampToDataEnd,
+		dataEndDate,
+		isCompleteDateInput,
+		toDateInputValue
+	} from '$lib/utils';
 
 	interface Subreddit {
 		name: string;
@@ -97,13 +103,13 @@
 		try {
 			const [commentCountResponse, interactionsResponse, usersResponse] = await Promise.all([
 				fetch(
-					`/api/reddit/subreddit/count?search=${encodeURIComponent(searchedSubreddit)}&dateFrom=${new Date(dateFrom).toISOString()}&dateTo=${new Date(dateTo).toISOString()}`
+					`/api/reddit/subreddit/count?search=${encodeURIComponent(searchedSubreddit)}&dateFrom=${new Date(dateFrom).toISOString()}&dateTo=${clampToDataEnd(dateTo)}`
 				),
 				fetch(
-					`/api/reddit/subreddit/interactions?subreddit=${encodeURIComponent(searchedSubreddit)}&dateFrom=${new Date(dateFrom).toISOString()}&dateTo=${new Date(dateTo).toISOString()}`
+					`/api/reddit/subreddit/interactions?subreddit=${encodeURIComponent(searchedSubreddit)}&dateFrom=${new Date(dateFrom).toISOString()}&dateTo=${clampToDataEnd(dateTo)}`
 				),
 				fetch(
-					`/api/reddit/subreddit/users?subreddit=${encodeURIComponent(searchedSubreddit)}&dateFrom=${new Date(dateFrom).toISOString()}&dateTo=${new Date(dateTo).toISOString()}`
+					`/api/reddit/subreddit/users?subreddit=${encodeURIComponent(searchedSubreddit)}&dateFrom=${new Date(dateFrom).toISOString()}&dateTo=${clampToDataEnd(dateTo)}`
 				)
 			]);
 
@@ -344,8 +350,15 @@
 							<input
 								bind:value={dateFrom}
 								oninput={(ev) => {
-									dateFrom = toDateInputValue(ev.currentTarget.value);
-									getSubredditData(subredditSearch);
+									const value = ev.currentTarget.value;
+									if (!value || !isCompleteDateInput(value)) {
+										dateFrom = value;
+										return;
+									}
+									dateFrom = toDateInputValue(value);
+									if (isCompleteDateInput(dateTo)) {
+										getSubredditData(subredditSearch);
+									}
 								}}
 								type="date"
 								class="form-control"
@@ -356,8 +369,15 @@
 							<input
 								bind:value={dateTo}
 								oninput={(ev) => {
-									dateTo = toDateInputValue(ev.currentTarget.value);
-									getSubredditData(subredditSearch);
+									const value = ev.currentTarget.value;
+									if (!value || !isCompleteDateInput(value)) {
+										dateTo = value;
+										return;
+									}
+									dateTo = toDateInputValue(value);
+									if (isCompleteDateInput(dateFrom)) {
+										getSubredditData(subredditSearch);
+									}
 								}}
 								type="date"
 								class="form-control"
