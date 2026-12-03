@@ -93,6 +93,12 @@
 		if (!searchedSubreddit) {
 			return;
 		}
+		if (!isCompleteDateInput(dateFrom) || !isCompleteDateInput(dateTo)) {
+			return;
+		}
+
+		const requestDateFrom = dateFrom;
+		const requestDateTo = dateTo;
 
 		loadingChart = true;
 		loadingUsers = true;
@@ -105,13 +111,13 @@
 		try {
 			const [commentCountResponse, interactionsResponse, usersResponse] = await Promise.all([
 				fetch(
-					`/api/reddit/subreddit/count?search=${encodeURIComponent(searchedSubreddit)}&dateFrom=${new Date(dateFrom).toISOString()}&dateTo=${clampToDataEnd(dateTo)}`
+					`/api/reddit/subreddit/count?search=${encodeURIComponent(searchedSubreddit)}&dateFrom=${new Date(requestDateFrom).toISOString()}&dateTo=${clampToDataEnd(requestDateTo)}`
 				),
 				fetch(
-					`/api/reddit/subreddit/interactions?subreddit=${encodeURIComponent(searchedSubreddit)}&dateFrom=${new Date(dateFrom).toISOString()}&dateTo=${clampToDataEnd(dateTo)}`
+					`/api/reddit/subreddit/interactions?subreddit=${encodeURIComponent(searchedSubreddit)}&dateFrom=${new Date(requestDateFrom).toISOString()}&dateTo=${clampToDataEnd(requestDateTo)}`
 				),
 				fetch(
-					`/api/reddit/subreddit/users?subreddit=${encodeURIComponent(searchedSubreddit)}&dateFrom=${new Date(dateFrom).toISOString()}&dateTo=${clampToDataEnd(dateTo)}`
+					`/api/reddit/subreddit/users?subreddit=${encodeURIComponent(searchedSubreddit)}&dateFrom=${new Date(requestDateFrom).toISOString()}&dateTo=${clampToDataEnd(requestDateTo)}`
 				)
 			]);
 
@@ -129,8 +135,8 @@
 			subredditAuthors = commentCountJson.authors;
 			chartData = chartJson.sort((a: ChartDataItem, b: ChartDataItem) => b.subreddit - a.subreddit);
 			topSubredditUsers = usersJson;
-			appliedDateFrom = dateFrom;
-			appliedDateTo = dateTo;
+			appliedDateFrom = requestDateFrom;
+			appliedDateTo = requestDateTo;
 		} catch (error) {
 			console.error('Error fetching subreddit data:', error);
 			errorMessage = 'Failed to load subreddit data. Please try again.';
