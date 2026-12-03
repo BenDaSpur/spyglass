@@ -1,11 +1,13 @@
 import { json } from '@sveltejs/kit';
 import prisma from '$lib/prisma.js';
 import { redis } from '$lib/redis.js';
+import { clampToDataEnd, dataEndDate } from '$lib/utils';
 
 export async function GET({ url }) {
 	const search = url.searchParams.get('search') || '';
 	const dateFrom = url.searchParams.get('dateFrom') || '';
-	const dateTo = url.searchParams.get('dateTo') || '';
+	const rawDateTo = url.searchParams.get('dateTo') || dataEndDate().toISOString();
+	const dateTo = clampToDataEnd(rawDateTo);
 	let commentCount: number;
 	let uniqueAuthors;
 

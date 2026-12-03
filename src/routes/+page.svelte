@@ -4,6 +4,13 @@
 	import { MetaTags } from 'svelte-meta-tags';
 	import BarChart from '$lib/components/BarChart.svelte';
 	import CountUp from '$lib/components/CountUp.svelte';
+	import {
+		DATA_END_DATE,
+		clampToDataEnd,
+		dataEndDate,
+		isCompleteDateInput,
+		toDateInputValue
+	} from '$lib/utils';
 
 	interface Subreddit {
 		name: string;
@@ -32,7 +39,10 @@
 	let totalSubredditsCount = $state(0);
 	let topSubredditUsers = $state<User[]>([]);
 	let dateFrom = $state(new Date(0).toISOString().split('T')[0]);
-	let dateTo = $state(new Date('2025-11-30').toISOString().split('T')[0]);
+	let dateTo = $state(DATA_END_DATE);
+	let appliedDateFrom = $state(new Date(0).toISOString().split('T')[0]);
+	let appliedDateTo = $state(DATA_END_DATE);
+	let appliedSubreddit = $state('');
 	let selectedDateRange = $state('full');
 	let errorMessage = $state('');
 	let psaMinimized = $state(false);
@@ -84,6 +94,12 @@
 		if (!searchedSubreddit) {
 			return;
 		}
+		if (!isCompleteDateInput(dateFrom) || !isCompleteDateInput(dateTo)) {
+			return;
+		}
+
+		const requestDateFrom = dateFrom;
+		const requestDateTo = dateTo;
 
 		loadingChart = true;
 		loadingUsers = true;
@@ -96,13 +112,13 @@
 		try {
 			const [commentCountResponse, interactionsResponse, usersResponse] = await Promise.all([
 				fetch(
-					`/api/reddit/subreddit/count?search=${encodeURIComponent(searchedSubreddit)}&dateFrom=${new Date(dateFrom).toISOString()}&dateTo=${new Date(dateTo).toISOString()}`
+					`/api/reddit/subreddit/count?search=${encodeURIComponent(searchedSubreddit)}&dateFrom=${new Date(requestDateFrom).toISOString()}&dateTo=${clampToDataEnd(requestDateTo)}`
 				),
 				fetch(
-					`/api/reddit/subreddit/interactions?subreddit=${encodeURIComponent(searchedSubreddit)}&dateFrom=${new Date(dateFrom).toISOString()}&dateTo=${new Date(dateTo).toISOString()}`
+					`/api/reddit/subreddit/interactions?subreddit=${encodeURIComponent(searchedSubreddit)}&dateFrom=${new Date(requestDateFrom).toISOString()}&dateTo=${clampToDataEnd(requestDateTo)}`
 				),
 				fetch(
-					`/api/reddit/subreddit/users?subreddit=${encodeURIComponent(searchedSubreddit)}&dateFrom=${new Date(dateFrom).toISOString()}&dateTo=${new Date(dateTo).toISOString()}`
+					`/api/reddit/subreddit/users?subreddit=${encodeURIComponent(searchedSubreddit)}&dateFrom=${new Date(requestDateFrom).toISOString()}&dateTo=${clampToDataEnd(requestDateTo)}`
 				)
 			]);
 
@@ -120,6 +136,9 @@
 			subredditAuthors = commentCountJson.authors;
 			chartData = chartJson.sort((a: ChartDataItem, b: ChartDataItem) => b.subreddit - a.subreddit);
 			topSubredditUsers = usersJson;
+			appliedDateFrom = requestDateFrom;
+			appliedDateTo = requestDateTo;
+			appliedSubreddit = searchedSubreddit;
 		} catch (error) {
 			console.error('Error fetching subreddit data:', error);
 			errorMessage = 'Failed to load subreddit data. Please try again.';
@@ -137,6 +156,7 @@
 		commentCount = 0;
 		subredditAuthors = [];
 		topSubredditUsers = [];
+		appliedSubreddit = '';
 		errorMessage = '';
 	}
 
@@ -165,19 +185,25 @@
 
 		if (whatDates === 'full') {
 			dateFrom = new Date(0).toISOString().split('T')[0];
-			dateTo = new Date('2025-11-30').toISOString().split('T')[0];
+			dateTo = DATA_END_DATE;
 		} else if (whatDates === 'pre') {
 			dateFrom = new Date(0).toISOString().split('T')[0];
 			dateTo = new Date('2023-10-07').toISOString().split('T')[0];
 		} else if (whatDates === 'post') {
 			dateFrom = new Date('2023-10-08').toISOString().split('T')[0];
-			dateTo = new Date().toISOString().split('T')[0];
+			dateTo = DATA_END_DATE;
 		} else if (whatDates === 'month') {
-			dateFrom = new Date(new Date().setMonth(new Date().getMonth() - 1)).toISOString().split('T')[0];
-			dateTo = new Date().toISOString().split('T')[0];
+			const end = dataEndDate();
+			dateFrom = toDateInputValue(
+				new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - 1, end.getUTCDate()))
+			);
+			dateTo = DATA_END_DATE;
 		} else if (whatDates === 'sixMonths') {
-			dateFrom = new Date(new Date().setMonth(new Date().getMonth() - 6)).toISOString().split('T')[0];
-			dateTo = new Date().toISOString().split('T')[0];
+			const end = dataEndDate();
+			dateFrom = toDateInputValue(
+				new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - 6, end.getUTCDate()))
+			);
+			dateTo = DATA_END_DATE;
 		}
 		await getSubredditData(subredditSearch);
 	}
@@ -337,23 +363,39 @@
 							<input
 								bind:value={dateFrom}
 								oninput={(ev) => {
-									dateFrom = ev.currentTarget.value;
-									getSubredditData(subredditSearch);
+									const value = ev.currentTarget.value;
+									if (!value || !isCompleteDateInput(value)) {
+										dateFrom = value;
+										return;
+									}
+									dateFrom = toDateInputValue(value);
+									if (isCompleteDateInput(dateTo)) {
+										getSubredditData(subredditSearch);
+									}
 								}}
 								type="date"
 								class="form-control"
 								aria-label="From"
+								max={DATA_END_DATE}
 							/>
 							<span class="input-group-text">To</span>
 							<input
 								bind:value={dateTo}
 								oninput={(ev) => {
-									dateTo = ev.currentTarget.value;
-									getSubredditData(subredditSearch);
+									const value = ev.currentTarget.value;
+									if (!value || !isCompleteDateInput(value)) {
+										dateTo = value;
+										return;
+									}
+									dateTo = toDateInputValue(value);
+									if (isCompleteDateInput(dateFrom)) {
+										getSubredditData(subredditSearch);
+									}
 								}}
 								type="date"
 								class="form-control"
 								aria-label="To"
+								max={DATA_END_DATE}
 							/>
 						</div>
 						<div class="btn-group w-100">
@@ -438,16 +480,16 @@
 			<Spinner size="lg" color="primary" />
 			<p class="mt-3 text-muted">Loading chart data, this can take up to a few minutes...</p>
 		</div>
-	{:else if chartData.length && subredditSearch && !loadingChart}
+	{:else if chartData.length && appliedSubreddit && !loadingChart}
 		<div class="card mb-4">
 			<div class="card-body">
 				<BarChart
 					interactions={chartData}
-					subredditName={subredditSearch}
+					subredditName={appliedSubreddit}
 					{commentCount}
 					authorsCount={subredditAuthors.length}
-					fromDate={dateFrom}
-					toDate={dateTo}
+					fromDate={appliedDateFrom}
+					toDate={appliedDateTo}
 				/>
 			</div>
 		</div>
@@ -465,7 +507,7 @@
 	{:else if topSubredditUsers.length && !loadingUsers}
 		<div class="card mb-4">
 			<div class="card-header">
-				<h2 class="h5 m-0">Top commenters in r/{subredditSearch}</h2>
+				<h2 class="h5 m-0">Top commenters in r/{appliedSubreddit}</h2>
 			</div>
 			<div class="card-body">
 				<ul class="list-group">
