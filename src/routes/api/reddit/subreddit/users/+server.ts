@@ -1,18 +1,19 @@
 import { json } from '@sveltejs/kit';
 import prisma from '$lib/prisma.js';
 import { redis } from '$lib/redis.js';
+import { clampToDataEnd, dataEndDate } from '$lib/utils';
 
 export async function GET({ url }) {
 	const search = url.searchParams.get('subreddit') || '';
 	const dateFrom = url.searchParams.get('dateFrom') || 0;
-	const dateTo = url.searchParams.get('dateTo') || new Date().toISOString();
+	const dateTo = url.searchParams.get('dateTo') || dataEndDate().toISOString();
 
 	if (!search) {
 		return json({ error: 'Subreddit is required' }, { status: 400 });
 	}
 
 	const dateFromFormatted = new Date(dateFrom).toISOString();
-	const dateToFormatted = new Date(dateTo).toISOString();
+	const dateToFormatted = clampToDataEnd(dateTo);
 
 	const cacheKey = `subreddits:${search}:topusers:dateFrom:${dateFromFormatted}:dateTo:${dateToFormatted}`;
 

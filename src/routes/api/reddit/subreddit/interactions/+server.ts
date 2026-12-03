@@ -1,12 +1,13 @@
 import prisma from '$lib/prisma';
 import { json } from '@sveltejs/kit';
 import { redis } from '$lib/redis.js';
+import { clampToDataEnd, dataEndDate } from '$lib/utils';
 
 export async function GET({ url }) {
 	const subredditName = url.searchParams.get('subreddit');
 	const sharedUserCount = url.searchParams.get('sharedUserCount') || '50';
 	const dateFrom = url.searchParams.get('dateFrom') || 0;
-	const dateTo = url.searchParams.get('dateTo') || new Date().toISOString();
+	const dateTo = url.searchParams.get('dateTo') || dataEndDate().toISOString();
 
 	if (!subredditName) {
 		return json({ error: 'Please provide a subreddit name' }, { status: 400 });
@@ -15,7 +16,7 @@ export async function GET({ url }) {
 	const sharedCount = parseInt(sharedUserCount);
 
 	const dateFromFormatted = new Date(dateFrom).toISOString();
-	const dateToFormatted = new Date(dateTo).toISOString();
+	const dateToFormatted = clampToDataEnd(dateTo);
 
 	console.log(dateFromFormatted, dateToFormatted);
 

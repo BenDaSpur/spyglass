@@ -4,6 +4,7 @@
 	import { MetaTags } from 'svelte-meta-tags';
 	import BarChart from '$lib/components/BarChart.svelte';
 	import CountUp from '$lib/components/CountUp.svelte';
+	import { DATA_END_DATE, dataEndDate, toDateInputValue } from '$lib/utils';
 
 	interface Subreddit {
 		name: string;
@@ -32,7 +33,7 @@
 	let totalSubredditsCount = $state(0);
 	let topSubredditUsers = $state<User[]>([]);
 	let dateFrom = $state(new Date(0).toISOString().split('T')[0]);
-	let dateTo = $state(new Date('2025-11-30').toISOString().split('T')[0]);
+	let dateTo = $state(DATA_END_DATE);
 	let selectedDateRange = $state('full');
 	let errorMessage = $state('');
 	let psaMinimized = $state(false);
@@ -165,19 +166,25 @@
 
 		if (whatDates === 'full') {
 			dateFrom = new Date(0).toISOString().split('T')[0];
-			dateTo = new Date('2025-11-30').toISOString().split('T')[0];
+			dateTo = DATA_END_DATE;
 		} else if (whatDates === 'pre') {
 			dateFrom = new Date(0).toISOString().split('T')[0];
 			dateTo = new Date('2023-10-07').toISOString().split('T')[0];
 		} else if (whatDates === 'post') {
 			dateFrom = new Date('2023-10-08').toISOString().split('T')[0];
-			dateTo = new Date().toISOString().split('T')[0];
+			dateTo = DATA_END_DATE;
 		} else if (whatDates === 'month') {
-			dateFrom = new Date(new Date().setMonth(new Date().getMonth() - 1)).toISOString().split('T')[0];
-			dateTo = new Date().toISOString().split('T')[0];
+			const end = dataEndDate();
+			dateFrom = toDateInputValue(
+				new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - 1, end.getUTCDate()))
+			);
+			dateTo = DATA_END_DATE;
 		} else if (whatDates === 'sixMonths') {
-			dateFrom = new Date(new Date().setMonth(new Date().getMonth() - 6)).toISOString().split('T')[0];
-			dateTo = new Date().toISOString().split('T')[0];
+			const end = dataEndDate();
+			dateFrom = toDateInputValue(
+				new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - 6, end.getUTCDate()))
+			);
+			dateTo = DATA_END_DATE;
 		}
 		await getSubredditData(subredditSearch);
 	}
@@ -337,23 +344,25 @@
 							<input
 								bind:value={dateFrom}
 								oninput={(ev) => {
-									dateFrom = ev.currentTarget.value;
+									dateFrom = toDateInputValue(ev.currentTarget.value);
 									getSubredditData(subredditSearch);
 								}}
 								type="date"
 								class="form-control"
 								aria-label="From"
+								max={DATA_END_DATE}
 							/>
 							<span class="input-group-text">To</span>
 							<input
 								bind:value={dateTo}
 								oninput={(ev) => {
-									dateTo = ev.currentTarget.value;
+									dateTo = toDateInputValue(ev.currentTarget.value);
 									getSubredditData(subredditSearch);
 								}}
 								type="date"
 								class="form-control"
 								aria-label="To"
+								max={DATA_END_DATE}
 							/>
 						</div>
 						<div class="btn-group w-100">

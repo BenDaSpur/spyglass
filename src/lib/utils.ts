@@ -2,6 +2,21 @@ export const epochToIso8601 = (epoch: number | string) => {
 	const epochNumber = typeof epoch === 'string' ? parseInt(epoch) : epoch;
 	return new Date(epochNumber * 1000).toISOString();
 };
+
+/** Last day data was ingested into this project — never search past this date. */
+export const DATA_END_DATE = '2025-11-30';
+
+export const dataEndDate = () => new Date(`${DATA_END_DATE}T23:59:59.999Z`);
+
+/** Clamp a date/ISO string so it never exceeds the project data cutoff. */
+export const clampToDataEnd = (value: string | number | Date) => {
+	const date = new Date(value);
+	const end = dataEndDate();
+	return (date > end ? end : date).toISOString();
+};
+
+export const toDateInputValue = (value: string | number | Date) =>
+	clampToDataEnd(value).split('T')[0];
 export const defaultSubreddits = [
 	'adviceanimals',
 	'announcements',
