@@ -42,6 +42,7 @@
 	let dateTo = $state(DATA_END_DATE);
 	let appliedDateFrom = $state(new Date(0).toISOString().split('T')[0]);
 	let appliedDateTo = $state(DATA_END_DATE);
+	let appliedSubreddit = $state('');
 	let selectedDateRange = $state('full');
 	let errorMessage = $state('');
 	let psaMinimized = $state(false);
@@ -137,6 +138,7 @@
 			topSubredditUsers = usersJson;
 			appliedDateFrom = requestDateFrom;
 			appliedDateTo = requestDateTo;
+			appliedSubreddit = searchedSubreddit;
 		} catch (error) {
 			console.error('Error fetching subreddit data:', error);
 			errorMessage = 'Failed to load subreddit data. Please try again.';
@@ -154,6 +156,7 @@
 		commentCount = 0;
 		subredditAuthors = [];
 		topSubredditUsers = [];
+		appliedSubreddit = '';
 		errorMessage = '';
 	}
 
@@ -477,12 +480,12 @@
 			<Spinner size="lg" color="primary" />
 			<p class="mt-3 text-muted">Loading chart data, this can take up to a few minutes...</p>
 		</div>
-	{:else if chartData.length && subredditSearch && !loadingChart}
+	{:else if chartData.length && appliedSubreddit && !loadingChart}
 		<div class="card mb-4">
 			<div class="card-body">
 				<BarChart
 					interactions={chartData}
-					subredditName={subredditSearch}
+					subredditName={appliedSubreddit}
 					{commentCount}
 					authorsCount={subredditAuthors.length}
 					fromDate={appliedDateFrom}
@@ -504,7 +507,7 @@
 	{:else if topSubredditUsers.length && !loadingUsers}
 		<div class="card mb-4">
 			<div class="card-header">
-				<h2 class="h5 m-0">Top commenters in r/{subredditSearch}</h2>
+				<h2 class="h5 m-0">Top commenters in r/{appliedSubreddit}</h2>
 			</div>
 			<div class="card-body">
 				<ul class="list-group">
