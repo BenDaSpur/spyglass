@@ -31,7 +31,9 @@ try {
 // Add rate limiting and concurrency control
 import pLimit from 'p-limit';
 
-const baseUrl = NODE_ENV === 'development' ? 'http://localhost:5173' : 'https://redditspyglass.com';
+// Prefer the Vercel deployment domain; the old custom domain (redditspyglass.com) is no longer pointed here.
+const productionBaseUrl = process.env.PUBLIC_APP_URL || 'https://spyglass-gamma.vercel.app';
+const baseUrl = NODE_ENV === 'development' ? 'http://localhost:5173' : productionBaseUrl;
 
 // Simple logging function with timestamps
 const log = (message: string, ...args: unknown[]) => {

@@ -2,6 +2,9 @@
 	"name": "spyglass",
 	"version": "0.0.1",
 	"type": "module",
+	"engines": {
+		"node": "22.x"
+	},
 	"scripts": {
 		"dev": "vite dev",
 		"build": "vite build",
@@ -42,7 +45,7 @@
 	},
 	"dependencies": {
 		"@prisma/client": "^5.22.0",
-		"@sveltejs/adapter-vercel": "^5.4.6",
+		"@sveltejs/adapter-vercel": "^5.10.3",
 		"@sveltestrap/sveltestrap": "^6.2.7",
 		"@upstash/redis": "^1.34.3",
 		"apexcharts": "^4.0.0",

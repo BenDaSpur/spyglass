@@ -21,6 +21,11 @@ Spyglass is a Reddit analytics tool that tracks user activity across multiple su
 - **Testing**: Not implemented
 - **Deployment**: Vercel
 
+## Live site
+
+The production app is at **https://spyglass-gamma.vercel.app/**  
+(`redditspyglass.com` no longer points at this project.)
+
 ## Getting Started
 
 ### Prerequisites
