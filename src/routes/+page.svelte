@@ -40,6 +40,8 @@
 	let topSubredditUsers = $state<User[]>([]);
 	let dateFrom = $state(new Date(0).toISOString().split('T')[0]);
 	let dateTo = $state(DATA_END_DATE);
+	let appliedDateFrom = $state(new Date(0).toISOString().split('T')[0]);
+	let appliedDateTo = $state(DATA_END_DATE);
 	let selectedDateRange = $state('full');
 	let errorMessage = $state('');
 	let psaMinimized = $state(false);
@@ -127,6 +129,8 @@
 			subredditAuthors = commentCountJson.authors;
 			chartData = chartJson.sort((a: ChartDataItem, b: ChartDataItem) => b.subreddit - a.subreddit);
 			topSubredditUsers = usersJson;
+			appliedDateFrom = dateFrom;
+			appliedDateTo = dateTo;
 		} catch (error) {
 			console.error('Error fetching subreddit data:', error);
 			errorMessage = 'Failed to load subreddit data. Please try again.';
@@ -475,8 +479,8 @@
 					subredditName={subredditSearch}
 					{commentCount}
 					authorsCount={subredditAuthors.length}
-					fromDate={dateFrom}
-					toDate={dateTo}
+					fromDate={appliedDateFrom}
+					toDate={appliedDateTo}
 				/>
 			</div>
 		</div>
